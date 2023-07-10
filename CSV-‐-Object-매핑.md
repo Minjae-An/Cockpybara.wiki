@@ -65,3 +65,132 @@ OpenCSV는 매핑할 객체의 필드 유형에 맞춰 자동 변환을 수행�
 
 이렇게 작성된 코드는 CSV 파일의 데이터를 자바 객체로 매핑하여 필요한 작업에 활용할 수 있습니다.
 
+### Field Converting
+csv 파일의 필드 값들을 적절한 타입으로 변환할 필요가 있을 때는 OpenCsv에서 제공하는 `AbstractBeanField`를 이용할 수 있다.
+
+다음과 같이 `AbstractBeanField`를 상속받아 Converter 클래스를 정의한다.
+
+__CocktailRecipeGlassConverter__
+```java
+package Alchole_free.Cockpybara.converter;
+
+import Alchole_free.Cockpybara.domain.Glass;
+import com.opencsv.bean.AbstractBeanField;
+import com.opencsv.exceptions.CsvConstraintViolationException;
+import com.opencsv.exceptions.CsvDataTypeMismatchException;
+
+import java.util.Map;
+
+public class CocktailRecipeGlassConverter extends AbstractBeanField {
+    private final Map<String, Glass> namesAndValues=Glass.getNameAndValues();
+
+    @Override
+    protected Object convert(String value) throws CsvDataTypeMismatchException, CsvConstraintViolationException {
+        return namesAndValues.get(value);
+    }
+}
+
+```
+
+__Glass__
+
+`Glass` enum 클래스에는 `name` 필드를 규정하여 csv 파일내 필드명과 enum 값을 바로 매핑할 수 있게 구성하였다.
+
+`getNameAndValues()` 메서드를 통하여 받은 `Map` 으로 `Converter` 내에서 값을 바로 enum 값으로 변환하여 제공한다.
+
+```java
+package Alchole_free.Cockpybara.domain;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+public enum Glass {
+    CHAMPAGNE_FLUTE("Champagne flute"),
+    MARGARITA_COUPETTE_GLASS("Margarita/Coupette glass"),
+    MASON_JAR("Mason jar"),
+    OLD_FASHIONED_GLASS("Old-fashioned glass"),
+    PUNCH_BOWL("Punch Bowl"),
+    POUSSE_CAFE_GLASS("Pousse cafe glass"),
+    COCKTAIL_GLASS("Cocktail Glass"),
+    BEER_GLASS("Beer Glass"),
+    WHISKEY_SOUR_GLASS("Whiskey sour glass"),
+    BRANDY_SNIFTER("Brandy snifter"),
+    COFFEE_MUG("Coffee mug"),
+    HIGHBALL_GLASS("Highball Glass"),
+    MARGARITA_GLASS("Margarita glass"),
+    SHOT_GLASS("Shot Glass"),
+    COLLINS_GLASS("Collins Glass"),
+    WHITE_WINE_GLASS("White wine glass"),
+    MARTINI_GLASS("Martini Glass"),
+    CORDIAL_GLASS("Cordial glass"),
+    BEER_PILSNER("Beer pilsner"),
+    PINT_GLASS("Pint glass"),
+    COPPER_MUG("Copper Mug"),
+    PARFAIT_GLASS("Parfait glass"),
+    IRISH_COFFEE_CUP("Irish coffee cup"),
+    HURRICANE_GLASS("Hurricane glass"),
+    WINE_GLASS("Wine Glass"),
+    JAR("Jar"),
+    BEER_MUG("Beer mug"),
+    PITCHER("Pitcher");
+
+    private final String name;
+
+    Glass(String name) {
+        this.name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+   public static Map<String, Glass> getNameAndValues(){
+       Glass[] values = Glass.values();
+       Map<String, Glass> namesAndValues=new HashMap<>();
+       Arrays.stream(values).forEach(v->namesAndValues.put(v.getName(), v));
+       return namesAndValues;
+   }
+}
+```
+
+__CocktailRecipe__
+
+위 `Converter` 는 아래와 같이 `@CsvCustomBindByName` 어노테이션을 이용하여 사용할 수 있다.
+
+```java
+package Alchole_free.Cockpybara.domain;
+
+
+import Alchole_free.Cockpybara.converter.CocktailRecipeBooleanConverter;
+import Alchole_free.Cockpybara.converter.CocktailRecipeCategoryConverter;
+import Alchole_free.Cockpybara.converter.CocktailRecipeGlassConverter;
+import com.opencsv.bean.CsvBindByName;
+import com.opencsv.bean.CsvCustomBindByName;
+import lombok.Data;
+
+@Data
+public class CocktailRecipe {
+    @CsvBindByName(column = "strDrink")
+    private String name;
+
+    @CsvCustomBindByName(column = "isAlcoholic", converter = CocktailRecipeBooleanConverter.class)
+    private String isAlcoholic;
+
+    @CsvCustomBindByName(column = "strCategory", converter = CocktailRecipeCategoryConverter.class)
+    private Category category;
+
+    @CsvBindByName(column = "strDrinkThumb")
+    private String drinkImgPath;
+
+    @CsvCustomBindByName(column = "strGlass", converter = CocktailRecipeGlassConverter.class)
+    private Glass glass;
+
+    @CsvBindByName(column = "strInstructions")
+    private String instruction;
+
+    private boolean isMemberRecipe;
+}
+
+```
+
